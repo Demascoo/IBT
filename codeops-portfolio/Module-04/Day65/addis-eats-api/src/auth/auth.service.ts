@@ -22,18 +22,28 @@ export class AuthService {
     if (existing) {
       throw new ConflictException('Email already registered');
     }
+
+  
     const passwordHash = await argon2.hash(dto.password);
+
     const user = await this.users.create(dto.email, passwordHash, ['customer']);
     return { id: user.id, email: user.email };
   }
 
   async login(dto: LoginDto) {
     const user = await this.users.findByEmail(dto.email);
-    const valid =
-      user && (await argon2.verify(user.passwordHash, dto.password));
+
+    if (!user) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    // 3. Compare the plain text password with the saved hash
+    const valid = await argon2.verify(user.passwordHash, dto.password);
+
     if (!valid) {
       throw new UnauthorizedException('Invalid credentials');
     }
+
     return this.issueTokens(user.id, user.email, user.roles);
   }
 

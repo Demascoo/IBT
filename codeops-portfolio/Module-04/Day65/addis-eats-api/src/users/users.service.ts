@@ -4,7 +4,7 @@ import type { User, Role } from './user.types';
 @Injectable()
 export class UsersService {
   private readonly users: User[] = [];
-  private nextId = 1; // <--- Start IDs at 1
+  private nextId = 1;
 
   async findByEmail(email: string): Promise<User | undefined> {
     return this.users.find((u) => u.email === email);
@@ -19,13 +19,13 @@ export class UsersService {
     passwordHash: string,
     roles: Role[] = ['customer'],
   ): Promise<User> {
-    // TEMPORARY CHEAT for Day 62 testing: If email is staff, give them staff role
+    // The cheat to make staff@test.com a staff member
     const assignedRoles = email === 'staff@test.com' ? ['staff'] : roles;
 
     const newUser: User = {
       id: this.nextId++,
       email,
-      passwordHash,
+      passwordHash, 
       roles: assignedRoles as Role[],
     };
     this.users.push(newUser);
