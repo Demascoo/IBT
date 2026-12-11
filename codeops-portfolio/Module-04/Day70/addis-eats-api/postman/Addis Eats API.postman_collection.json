@@ -376,11 +376,5 @@
         "type": "string"
       }
     ]
-  },
-  "variable": [
-    {
-      "key": "baseUrl",
-      "value": "/"
-    }
-  ]
+  }
 }
