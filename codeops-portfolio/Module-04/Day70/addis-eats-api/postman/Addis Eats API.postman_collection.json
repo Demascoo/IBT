@@ -226,7 +226,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"customer\": \"Almaz Bekele\",\r\n  \"area\": \"Bole\",\r\n  \"totalSantim\": 24000,\r\n  \"lines\": [{\"dishId\": 1, \"quantity\": 1}]\r\n}",
@@ -263,7 +268,12 @@
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/orders/{{orderId}}",
               "host": [
@@ -299,7 +309,12 @@
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/orders/99999",
               "host": [
