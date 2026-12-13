@@ -3,27 +3,14 @@
     "_postman_id": "fee0be7c-9246-4d45-83bb-47b52b2d881a",
     "name": "Addis Eats API",
     "description": "Food delivery for Addis Ababa.",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_exporter_id": "60687258",
-    "_collection_link": "https://go.postman.co/collection/60687258-fee0be7c-9246-4d45-83bb-47b52b2d881a?source=collection_link"
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
       "name": "00 Setup",
       "item": [
         {
-          "name": "Registercustomer",
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  ""
-                ]
-              }
-            }
-          ],
+          "name": "Register customer",
           "request": {
             "method": "POST",
             "header": [],
@@ -38,13 +25,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/register",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "register"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
             }
           },
           "response": []
@@ -69,12 +51,7 @@
               "type": "noauth"
             },
             "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{accessToken}}"
-              }
-            ],
+            "header": [],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"email\": \"almaz@test.com\",\r\n  \"password\": \"password123\"\r\n}",
@@ -86,30 +63,14 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
             }
           },
           "response": []
         },
         {
           "name": "Register Staff",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  ""
-                ]
-              }
-            }
-          ],
           "request": {
             "method": "POST",
             "header": [],
@@ -124,13 +85,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/register",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "register"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
             }
           },
           "response": []
@@ -145,7 +101,7 @@
                 "exec": [
                   "pm.test(\"staff login succeeds\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "pm.environment.set(\"staffToken\", body.accessToken);"
+                  "pm.collectionVariables.set(\"staffToken\", body.accessToken);"
                 ]
               }
             }
@@ -167,13 +123,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "login"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
             }
           },
           "response": []
@@ -204,12 +155,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/restaurants",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "restaurants"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["restaurants"]
             }
           },
           "response": []
@@ -230,7 +177,7 @@
                   "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
                   "const body = pm.response.json();",
                   "pm.test(\"starts as PENDING\", () => pm.expect(body.status).to.eql(\"PENDING\"));",
-                  "pm.environment.set(\"orderId\", body.id);"
+                  "pm.collectionVariables.set(\"orderId\", body.id);"
                 ]
               }
             }
@@ -259,12 +206,8 @@
             },
             "url": {
               "raw": "{{baseUrl}}/orders",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "orders"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"]
             }
           },
           "response": []
@@ -297,13 +240,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/orders/{{orderId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "orders",
-                "{{orderId}}"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "{{orderId}}"]
             }
           },
           "response": []
@@ -343,13 +281,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/orders/99999",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "orders",
-                "99999"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "99999"]
             }
           },
           "response": []
@@ -380,33 +313,13 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/orders",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "orders"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"]
             }
           },
           "response": []
         }
       ]
-    }
-  ],
-  "auth": {
-    "type": "bearer",
-    "bearer": [
-      {
-        "key": "token",
-        "value": "{{accessToken}}",
-        "type": "string"
-      }
-    ]
-  },
-  "variable": [
-    {
-      "key": "baseUrl",
-      "value": "/"
     }
   ]
 }
