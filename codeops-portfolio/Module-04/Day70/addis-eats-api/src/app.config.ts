@@ -25,6 +25,14 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsString()
   STAFF_EMAILS?: string;
+
+  @IsOptional()
+  @IsString()
+  COURIER_EMAILS?: string;
+
+  @IsOptional()
+  @IsString()
+  RESTAURANT_USERS?: string; // email:restaurantId, comma separated
 }
 
 export function validate(config: Record<string, unknown>) {

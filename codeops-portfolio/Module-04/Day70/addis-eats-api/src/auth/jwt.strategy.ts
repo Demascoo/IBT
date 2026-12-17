@@ -14,11 +14,11 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   }
 
   async validate(payload: any) {
-    // This object is attached to req.user
     return {
       id: payload.sub,
       email: payload.email,
       roles: payload.roles || ['customer'],
+      restaurantId: payload.restaurantId,
     };
   }
 }
