@@ -4,18 +4,21 @@ export type Area = (typeof AREAS)[number];
 export type OrderStatus =
   'PENDING' | 'PREPARING' | 'ON_THE_WAY' | 'DELIVERED' | 'CANCELLED';
 
-export type Dish = {
+export type OrderLine = {
+  dishId: number;
   name: string;
-  priceSantim: number;
+  quantity: number;
+  unitPriceSantim: number; // captured when the order is placed
 };
 
 export type Order = {
   readonly id: number;
-  customerId: number; // <--- Required for Day 62
+  customerId: number;
+  restaurantId: number;
   customer: string;
   area: Area;
   status: OrderStatus;
-  dishes: Dish[];
+  lines: OrderLine[];
   phone?: string;
   totalSantim: number;
 };

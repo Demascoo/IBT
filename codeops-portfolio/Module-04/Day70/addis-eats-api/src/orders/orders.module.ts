@@ -5,22 +5,23 @@ import { OrdersService } from './orders.service';
 import { ORDER_REPOSITORY, InMemoryOrderRepository } from './order.repository';
 import { OrderOwnershipGuard } from './guards/order-ownership.guard';
 import { AuthModule } from '../auth/auth.module';
+import { DishesModule } from '../dishes/dishes.module';
 import { NotificationsService } from './notifications.service';
 import { OrdersGateway } from './orders.gateway';
 
 @Module({
-  imports: [AuthModule, BullModule.registerQueue({ name: 'email' })],
+  imports: [
+    AuthModule,
+    DishesModule,
+    BullModule.registerQueue({ name: 'email' }),
+  ],
   controllers: [OrdersController],
   providers: [
     OrdersService,
     OrderOwnershipGuard,
     NotificationsService,
     OrdersGateway,
-    {
-      provide: ORDER_REPOSITORY,
-      useClass: InMemoryOrderRepository,
-    },
-    // REMOVED the MAILER provider from here, because CommonModule provides it globally
+    { provide: ORDER_REPOSITORY, useClass: InMemoryOrderRepository },
   ],
   exports: [OrdersService],
 })
