@@ -10,12 +10,12 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
   }
 
   canActivate(context: ExecutionContext) {
-    // 1. If this is a WebSocket, let it pass (we authenticate on connect later)
+    // 1. WebSocket: let it pass (authenticate on connect later)
     if (context.getType() === 'ws') {
       return true;
     }
 
-    // 2. HTTP: Check if the route is @Public()
+    // 2. HTTP: skip routes marked @Public()
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
@@ -24,7 +24,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       return true;
     }
 
-    // 3. HTTP: Require the JWT
+    // 3. HTTP: require the JWT
     return super.canActivate(context);
   }
 }

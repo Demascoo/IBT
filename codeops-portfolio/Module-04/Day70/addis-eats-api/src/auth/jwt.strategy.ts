@@ -1,15 +1,14 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
-  constructor() {
+  constructor(config: ConfigService) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-      secretOrKey:
-        process.env.JWT_ACCESS_SECRET ||
-        'super-secret-jwt-access-key-do-not-share',
+      secretOrKey: config.getOrThrow<string>('JWT_ACCESS_SECRET'),
       algorithms: ['HS256'],
     });
   }
@@ -19,7 +18,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     return {
       id: payload.sub,
       email: payload.email,
-      roles: payload.roles || ['customer'], // <--- Fallback prevents the 500 crash
+      roles: payload.roles || ['customer'],
     };
   }
 }

@@ -24,6 +24,7 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { Roles } from '../auth/roles.decorator';
 import { OrdersService } from './orders.service';
 import { UpdateStatusDto } from './dto/update-status.dto';
 import { FindOrdersQueryDto } from './dto/find-orders-query.dto';
@@ -65,6 +66,8 @@ export class OrdersController {
     return newOrder;
   }
 
+  // Customers cannot change status; staff, restaurants and couriers can.
+  @Roles('staff', 'restaurant', 'courier')
   @Patch(':id/status')
   @ApiOperation({ summary: 'Update the status of an order' })
   updateStatus(

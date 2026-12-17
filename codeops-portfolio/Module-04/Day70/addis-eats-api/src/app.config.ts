@@ -1,5 +1,5 @@
 import { plainToInstance } from 'class-transformer';
-import { IsString, IsNumber, validateSync } from 'class-validator';
+import { IsString, IsNumber, IsOptional, validateSync } from 'class-validator';
 
 export class EnvironmentVariables {
   @IsString()
@@ -13,6 +13,18 @@ export class EnvironmentVariables {
 
   @IsNumber()
   PORT!: number;
+
+  @IsOptional()
+  @IsString()
+  NODE_ENV?: string;
+
+  @IsOptional()
+  @IsString()
+  LOG_LEVEL?: string;
+
+  @IsOptional()
+  @IsString()
+  STAFF_EMAILS?: string;
 }
 
 export function validate(config: Record<string, unknown>) {

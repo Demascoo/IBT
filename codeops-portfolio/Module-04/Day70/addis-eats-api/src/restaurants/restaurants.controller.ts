@@ -14,15 +14,17 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { Public } from '../auth/public.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { RestaurantsService } from './restaurants.service';
 import { CreateRestaurantDto } from './dto/create-restaurant.dto';
 import { ImageFileValidator } from '../common/validators/image-file.validator';
 
-@Public()
+// No class-level @Public(): only the read routes are public.
 @Controller('restaurants')
 export class RestaurantsController {
   constructor(private readonly restaurantsService: RestaurantsService) {}
 
+  @Public()
   @Get()
   findAll(@Query('isOpen') isOpen?: string) {
     const parsedIsOpen =
@@ -30,11 +32,13 @@ export class RestaurantsController {
     return this.restaurantsService.findAll(parsedIsOpen);
   }
 
+  @Public()
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.restaurantsService.findOne(id);
   }
 
+  @Roles('staff')
   @Post()
   create(
     @Body() dto: CreateRestaurantDto,
@@ -45,6 +49,7 @@ export class RestaurantsController {
     return newRestaurant;
   }
 
+  @Roles('staff')
   @Post(':id/image')
   @UseInterceptors(
     FileInterceptor('file', {
@@ -59,7 +64,7 @@ export class RestaurantsController {
         errorHttpStatusCode: 422,
       }),
     )
-    file: any, // <--- Use 'any' here to bypass the strict Express namespace error
+    file: any,
   ) {
     return this.restaurantsService.setImage(id, file);
   }
