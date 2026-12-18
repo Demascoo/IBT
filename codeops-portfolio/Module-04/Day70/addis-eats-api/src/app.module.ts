@@ -25,7 +25,7 @@ import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { JwtAuthGuard } from './auth/auth.guard';
 import { RolesGuard } from './auth/roles.guard';
 
-const isProd = process.env.NODE_ENV === 'production';
+const strictMode = process.env.THROTTLE_STRICT === 'true';
 
 @Module({
   imports: [
@@ -46,10 +46,10 @@ const isProd = process.env.NODE_ENV === 'production';
       },
     }),
 
-    // Rate limiting: strict limit is relaxed outside production
+    // Rate limiting: strict limit only applies when THROTTLE_STRICT=true
     ThrottlerModule.forRoot([
       { name: 'default', ttl: 60000, limit: 300 },
-      { name: 'strict', ttl: 900000, limit: isProd ? 5 : 1000 },
+      { name: 'strict', ttl: 900000, limit: strictMode ? 5 : 1000 },
     ]),
 
     // Structured logging
