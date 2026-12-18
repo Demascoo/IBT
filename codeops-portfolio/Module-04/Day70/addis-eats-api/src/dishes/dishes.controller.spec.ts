@@ -24,7 +24,7 @@ describe('DishesController', () => {
 
   beforeAll(async () => {
     ({ DishesController: DishesControllerClass } =
-      await import('./dishes.controller'));
+      await import('./dishes.controller.js'));
   });
 
   beforeEach(async () => {

@@ -38,7 +38,7 @@ const orderDto = (lines: { dishId: number; quantity: number }[]) =>
   ({
     customer: 'Almaz',
     area: 'Bole',
-    totalSantim: 1, // the server must ignore this
+    totalSantim: 1,
     lines,
   }) as CreateOrderDto;
 
@@ -87,7 +87,12 @@ describe('OrdersService', () => {
       });
       expect(order.totalSantim).toBe(32000 * 2 + 35000); // client value 1 ignored
       expect(sendOrderConfirmation).toHaveBeenCalledTimes(1);
-      expect(emit).toHaveBeenCalledWith('order.status_changed', order);
+            expect(emit).toHaveBeenCalledWith('order.placed', {
+              orderId: order.id,
+              restaurantId: 1,
+              customerId: customer.id,
+              totalSantim: order.totalSantim,
+            });
     });
 
     it('rejects dishes from two restaurants', async () => {

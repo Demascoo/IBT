@@ -26,7 +26,7 @@ describe('RestaurantsController', () => {
 
   beforeAll(async () => {
     ({ RestaurantsController: RestaurantsControllerClass } =
-      await import('./restaurants.controller'));
+      await import('./restaurants.controller.js'));
   });
 
   beforeEach(async () => {

@@ -14,6 +14,10 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshDto } from './dto/refresh.dto';
 
+// Strict limits only in production. Locally and in Postman runs they are relaxed.
+const isProd = process.env.NODE_ENV === 'production';
+const lim = (prod: number) => (isProd ? prod : 1000);
+
 // No class-level @Public(): logout needs a signed-in user.
 @ApiTags('auth')
 @Controller('auth')
@@ -22,7 +26,7 @@ export class AuthController {
 
   @Public()
   @Post('register')
-  @Throttle({ strict: { limit: 3, ttl: 3600000 } }) // 3 per hour
+  @Throttle({ strict: { limit: lim(3), ttl: 3600000 } }) // prod: 3 per hour
   @ApiOperation({ summary: 'Register a new user' })
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
@@ -31,7 +35,7 @@ export class AuthController {
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ strict: { limit: 5, ttl: 900000 } }) // 5 per 15 minutes
+  @Throttle({ strict: { limit: lim(5), ttl: 3600000 } }) // prod: 5 per hour
   @ApiOperation({ summary: 'Login and get tokens' })
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
@@ -41,7 +45,7 @@ export class AuthController {
   @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ strict: { limit: 10, ttl: 900000 } })
+  @Throttle({ strict: { limit: lim(10), ttl: 900000 } }) // prod: 10 per 15 min
   @ApiOperation({ summary: 'Exchange a refresh token for a new pair' })
   refresh(@Body() dto: RefreshDto) {
     return this.authService.refresh(dto.refreshToken);

@@ -4,6 +4,7 @@
   "description": "",
   "author": "",
   "private": true,
+  "type": "commonjs",
   "license": "UNLICENSED",
   "scripts": {
     "build": "nest build",
@@ -12,7 +13,7 @@
     "start": "nest start",
     "start:dev": "nest start --watch",
     "seed": "ts-node src/seed/seed.ts",
-    "test:api": "npx newman run \"postman/Addis Eats API.postman_collection.json\" -e \"postman/local.postman_environment.example.json\"",
+    "test:api": "npx newman run \"postman/Addis Eats API.postman_collection.json\" -e \"postman/local.postman_environment.example.json\" --working-dir .",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "lint": "oxlint --type-aware src/ test/",

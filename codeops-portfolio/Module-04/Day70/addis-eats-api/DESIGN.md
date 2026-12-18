@@ -31,64 +31,65 @@ User 1 ────< SupportMessage
 
 ### Roles
 
-`Role = 'customer' | 'courier' | 'restaurant' | 'staff'`. A request body can never choose its own role. `AuthService.rolesFor` assigns `staff` only to emails listed in `STAFF_EMAILS`; everyone else is `customer`. Roles are embedded in the access token and read by `RolesGuard`.
+`Role = 'customer' | 'courier' | 'restaurant' | 'staff'`. A request body can never choose its own role. `AuthService.accountFor` assigns roles from `STAFF_EMAILS`, `COURIER_EMAILS` and `RESTAURANT_USERS` (`email:restaurantId`), all development-only. Everyone else is a customer. Roles and `restaurantId` are embedded in the access token.
 
 ### Invariants and Enforcement
 
 | Invariant | Enforced in |
 |---|---|
-| An order has at least one line | DTO: `@ArrayMinSize(1)` |
-| Every quantity is 1 or more | DTO: `@Min(1)` |
-| `totalSantim` equals sum of lines | `OrdersService.create` |
-| Every dish belongs to the order's restaurant | `OrdersService.create` |
-| Status only moves forwards | `OrdersService.updateStatus` |
-| A cancelled order is never delivered | Transition table in `OrdersService` |
-| Email is unique | `AuthService.register` (`findByEmail`, then 409) |
-| A request body cannot choose a role | `AuthService.rolesFor` |
-| A user only reads or cancels their own orders | `OrderOwnershipGuard` |
-| Required secrets exist at boot | `app.config.ts` validation (`getOrThrow`, no fallback) |
+| An order has at least one line | DTO: `@ArrayNotEmpty` |
+| Every quantity is 1 to 20 | DTO: `@Min(1)`, `@Max(20)` |
+| `totalSantim` is computed from the lines | `OrdersService.create` (the client value is ignored) |
+| An order line captures its price | `OrdersService.create` |
+| An order contains dishes from one restaurant | `OrdersService.create` |
+| Status moves only along the transition table | `TRANSITIONS`, `OrdersService.updateStatus` |
+| Each transition belongs to one role; staff use the table too | `OrdersService.updateStatus` |
+| A restaurant acts only on its own orders | `OrdersService.updateStatus` |
+| A courier delivers only an order they collected | `OrdersService.updateStatus` (`courierId`) |
+| A dish is edited only by staff or its own restaurant | `DishPolicy` |
+| Orders are read by the customer, their restaurant, the assigned courier or staff; deleted by the customer or staff | `OrderOwnershipGuard` |
+| Email is unique | `AuthService.register` |
+| A request body cannot choose a role | `AuthService.accountFor` |
+| Required secrets exist at boot | `app.config.ts` (`getOrThrow`) |
 
 ### Status Machine
 
 | From | To | Role |
 |---|---|---|
-| PENDING | PREPARING | restaurant accepts |
-| PENDING | CANCELLED | customer or restaurant |
-| PREPARING | ON_THE_WAY | courier collects |
-| PREPARING | CANCELLED | restaurant only |
-| ON_THE_WAY | DELIVERED | courier |
-| DELIVERED | none (terminal) | none |
-| CANCELLED | none (terminal) | none |
+| PENDING | PREPARING | restaurant (own) |
+| PENDING | CANCELLED | customer or restaurant (own) |
+| PREPARING | ON_THE_WAY | courier (becomes the order's courier) |
+| PREPARING | CANCELLED | restaurant (own) |
+| ON_THE_WAY | DELIVERED | the assigned courier |
+| DELIVERED, CANCELLED | none (terminal) | none |
 
-Five transitions plus two terminal states. Per-role enforcement of each transition is not yet implemented (see Section 7, row 7).
+Five transitions plus two terminal states. Staff may perform any transition in the table and none outside it.
 
-## 3. API Contract
-
-All routes are under `/api/v1`.
-
-| Route | Method | Auth (as coded) | Success | Refuses with |
+| Route | Method | Auth | Success | Refuses with |
 |---|---|---|---|---|
 | `/auth/register` | POST | Public | 201 `{id, email}` | 400, 409, 429 |
 | `/auth/login` | POST | Public | 200 TokenPair | 401, 429 |
+| `/auth/refresh` | POST | Public | 200 TokenPair | 401, 429 |
+| `/auth/logout` | POST | any signed-in user | 204 | 401 |
 | `/restaurants` | GET | Public | 200 list | none |
-| `/restaurants/:id` | GET | Public | 200 RestaurantDto | 404 |
-| `/restaurants` | POST | staff | 201 RestaurantDto | 400, 401, 403 |
-| `/restaurants/:id/image` | POST | staff | 201 RestaurantDto | 401, 403, 413, 422 |
-| `/dishes` | GET | VERIFY | 200 array | VERIFY |
-| `/dishes/:id` | GET | VERIFY | 200 DishDto | 404 |
-| `/dishes` | POST | VERIFY | 201 DishDto | VERIFY |
-| `/orders` | POST | Any signed-in user | 201 OrderDto | 400, 401, 404, 409 |
-| `/orders` | GET | Any signed-in user | 200 list | 401 |
-| `/orders/:id` | GET | Owner (`OrderOwnershipGuard`) | 200 OrderDto | 401, 404 |
-| `/orders/:id` | DELETE | Owner (`OrderOwnershipGuard`) | 204 | 401, 404, 409 |
-| `/orders/:id/status` | PATCH | staff, restaurant, courier | 200 OrderDto | 401, 403, 404, 409 |
-| `/support/triage` | POST | Any signed-in user | 201 MessageDto | 400, 401 |
-| `/health` | GET | Public | 200 HealthDto | none |
-| `/` | GET | VERIFY | 200 | none |
-| `/block` | GET | VERIFY | 200 | VERIFY |
+| `/restaurants/:id` | GET | Public | 200 | 404 |
+| `/restaurants/:id/dishes` | GET | Public | 200 `Page<Dish>` | 400, 404 |
+| `/restaurants` | POST | staff | 201 | 400, 401, 403 |
+| `/restaurants/:id/image` | POST | staff | 201 | 401, 403, 413, 422 |
+| `/dishes` | GET | Public | 200 `Page<Dish>` | 400 |
+| `/dishes/:id` | GET | Public | 200 | 404 |
+| `/dishes` | POST | restaurant (own), staff | 201 | 400, 401, 403, 404 |
+| `/dishes/:id` | PATCH | restaurant (own), staff | 200 | 400, 401, 403, 404 |
+| `/orders` | POST | customer | 201 | 400, 401, 403, 404 |
+| `/orders` | GET | signed-in; scoped by role | 200 `Page<Order>` | 400, 401 |
+| `/orders/:id` | GET | customer (own), restaurant (own), courier (assigned), staff | 200 | 401, 404 |
+| `/orders/:id` | DELETE | customer (own), staff | 204 (removes the order) | 401, 403, 404 |
+| `/orders/:id/status` | PATCH | staff, restaurant, courier (per transition table) | 200 | 401, 403, 404, 409 |
+| `/support/triage` | POST | any signed-in user | 201 | 400, 401 |
+| `/health` | GET | Public | 200 | none |
+| `/`, `/block` | GET | VERIFY (not seen) | 200 | VERIFY |
 
-A WebSocket gateway (`OrdersGateway`) handles the `watchOrder` message and pushes status updates to the order's room.
-
+WebSockets: `OrdersGateway` (`watchOrder`, unauthenticated, see GAPS.md) and `RestaurantsGateway` (access token on connect, `watchRestaurant` for the restaurant's own room or staff).
 ## 4. Architecture
 
 ### Layer Diagram

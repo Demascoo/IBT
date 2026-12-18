@@ -4,9 +4,9 @@ import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { BullModule } from '@nestjs/bullmq';
-import { ConfigModule } from '@nestjs/config'; // <--- Added ConfigModule
+import { ConfigModule } from '@nestjs/config';
 
-import { validate } from './app.config'; // <--- Import our validation schema
+import { validate } from './app.config';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -25,19 +25,20 @@ import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { JwtAuthGuard } from './auth/auth.guard';
 import { RolesGuard } from './auth/roles.guard';
 
+const isProd = process.env.NODE_ENV === 'production';
+
 @Module({
   imports: [
-    
     ConfigModule.forRoot({
       isGlobal: true,
       validate,
     }),
 
-    // 2. Global Modules
+    // Global modules
     CommonModule,
     EventEmitterModule.forRoot(),
 
-    // 3. Redis Queue Configuration
+    // Redis queue configuration
     BullModule.forRoot({
       connection: {
         host: process.env.REDIS_HOST || 'localhost',
@@ -45,13 +46,13 @@ import { RolesGuard } from './auth/roles.guard';
       },
     }),
 
-    // 4. Rate Limiting (Day 63)
+    // Rate limiting: strict limit is relaxed outside production
     ThrottlerModule.forRoot([
       { name: 'default', ttl: 60000, limit: 300 },
-      { name: 'strict', ttl: 900000, limit: 5 },
+      { name: 'strict', ttl: 900000, limit: isProd ? 5 : 1000 },
     ]),
 
-    // 5. Structured Logging (Day 60)
+    // Structured logging
     LoggerModule.forRoot({
       pinoHttp: {
         level: process.env.LOG_LEVEL ?? 'info',
@@ -67,7 +68,7 @@ import { RolesGuard } from './auth/roles.guard';
       } as any,
     }),
 
-    // 6. Feature Modules
+    // Feature modules
     AuthModule,
     UsersModule,
     RestaurantsModule,
@@ -88,7 +89,6 @@ import { RolesGuard } from './auth/roles.guard';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    // 7. Request ID Middleware
     consumer.apply(RequestIdMiddleware).forRoutes('{*splat}');
   }
 }

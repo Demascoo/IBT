@@ -25,8 +25,8 @@ describe('OrdersController', () => {
 
   beforeAll(async () => {
     // Load the controller only after the mock is registered.
-    ({ OrdersController: OrdersControllerClass } =
-      await import('./orders.controller'));
+   ({ OrdersController: OrdersControllerClass } =
+     await import('./orders.controller.js'));
   });
 
   beforeEach(async () => {

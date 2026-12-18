@@ -4,12 +4,14 @@ import {
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { Dish } from './dish.types';
 import type { DishRepository } from './dish.repository';
 import { DISH_REPOSITORY } from './dish.repository';
 import { CreateDishDto } from './dto/create-dish.dto';
 import { UpdateDishDto } from './dto/update-dish.dto';
 import { DishPolicy } from './dto/dish.policy';
+import { DISH_UPDATED, type DishUpdated } from './dish.events';
 import type { Page } from '../shared/page.types';
 import type { User } from '../users/user.types';
 
@@ -21,6 +23,7 @@ export class DishesService {
     @Inject(DISH_REPOSITORY)
     private readonly repo: DishRepository,
     private readonly policy: DishPolicy,
+    private readonly events: EventEmitter2,
   ) {}
 
   findAll(limit: number = 10, offset: number = 0): Page<Dish> {
@@ -62,15 +65,23 @@ export class DishesService {
   }
 
   update(id: number, dto: UpdateDishDto, user: User): Dish {
-    const dish = this.findOne(id); // 404 if missing
+    const dish = this.findOne(id);
     if (!this.policy.canManage(user, dish.restaurantId)) {
-      // The dish is publicly visible, so this is 403, not 404.
       throw new ForbiddenException('You cannot edit this dish');
     }
-    // Copy only the fields that were sent, so a missing field never overwrites with undefined.
     const patch: Partial<Dish> = {};
     if (dto.name !== undefined) patch.name = dto.name;
     if (dto.priceSantim !== undefined) patch.priceSantim = dto.priceSantim;
-    return this.repo.save({ ...dish, ...patch });
+    const updated = this.repo.save({ ...dish, ...patch });
+
+    // Only that restaurant's room hears about it.
+    const event: DishUpdated = {
+      dishId: updated.id,
+      restaurantId: updated.restaurantId,
+      name: updated.name,
+      priceSantim: updated.priceSantim,
+    };
+    this.events.emit(DISH_UPDATED, event);
+    return updated;
   }
 }

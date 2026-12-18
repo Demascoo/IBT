@@ -18,6 +18,12 @@ import type { Dish } from '../dishes/dish.types';
 import { NotificationsService } from './notifications.service';
 import { DishesService } from '../dishes/dishes.service';
 import { TRANSITIONS } from './transitions';
+import {
+  ORDER_PLACED,
+  ORDER_STATUS_CHANGED,
+  type OrderPlaced,
+  type OrderStatusChanged,
+} from './order.events';
 
 @Injectable()
 export class OrdersService {
@@ -31,10 +37,12 @@ export class OrdersService {
 
   findAll(query: FindOrdersQueryDto, user: User): Page<Order> {
     let rows = this.repo.all();
-    if (user.roles.includes('staff') || user.roles.includes('courier')) {
-      // staff and couriers see every order (courier assignment is an open divergence)
+    if (user.roles.includes('staff')) {
+      // staff see every order
     } else if (user.roles.includes('restaurant')) {
       rows = rows.filter((o) => o.restaurantId === user.restaurantId);
+    } else if (user.roles.includes('courier')) {
+      rows = rows.filter((o) => o.courierId === user.id);
     } else {
       rows = rows.filter((o) => o.customerId === user.id);
     }
@@ -63,12 +71,10 @@ export class OrdersService {
   }
 
   async create(dto: CreateOrderDto, user: User): Promise<Order> {
-    // A missing dish is a 404 from DishesService.findOne.
     const dishes: Dish[] = dto.lines.map((l) =>
       this.dishesService.findOne(l.dishId),
     );
 
-    // Invariant: all dishes belong to one restaurant.
     const restaurantIds = new Set(dishes.map((d) => d.restaurantId));
     if (restaurantIds.size !== 1) {
       throw new BadRequestException(
@@ -76,7 +82,6 @@ export class OrdersService {
       );
     }
 
-    // Invariant: the price is captured now, so later dish edits never change this order.
     const lines: OrderLine[] = dto.lines.map((l, i) => ({
       dishId: l.dishId,
       name: dishes[i].name,
@@ -84,7 +89,6 @@ export class OrdersService {
       unitPriceSantim: dishes[i].priceSantim,
     }));
 
-    // Invariant: the total is computed here. The client's totalSantim is ignored.
     const totalSantim = lines.reduce(
       (sum, l) => sum + l.unitPriceSantim * l.quantity,
       0,
@@ -103,10 +107,17 @@ export class OrdersService {
       status: 'PENDING',
     };
 
-    const savedOrder = this.repo.save(newOrder);
-    this.notifications.sendOrderConfirmation(savedOrder, user);
-    this.eventEmitter.emit('order.status_changed', savedOrder);
-    return savedOrder;
+    const saved = this.repo.save(newOrder);
+    this.notifications.sendOrderConfirmation(saved, user);
+
+    const event: OrderPlaced = {
+      orderId: saved.id,
+      restaurantId: saved.restaurantId,
+      customerId: saved.customerId,
+      totalSantim: saved.totalSantim,
+    };
+    this.eventEmitter.emit(ORDER_PLACED, event);
+    return saved;
   }
 
   updateStatus(id: number, status: OrderStatus, user: User): Order {
@@ -117,24 +128,40 @@ export class OrdersService {
       throw new ConflictException(`Cannot move ${order.status} to ${status}`);
     }
 
-    // Staff may perform any transition that exists in the table, never one outside it.
-    if (!user.roles.includes('staff')) {
+    const isStaff = user.roles.includes('staff');
+    const isCourier = !isStaff && user.roles.includes('courier');
+
+    if (!isStaff) {
       if (!edge.roles.some((r) => user.roles.includes(r))) {
         throw new ForbiddenException(
           `Your role cannot move ${order.status} to ${status}`,
         );
       }
-      // A restaurant account can only act on its own restaurant's orders.
       const actsAsRestaurant =
         edge.roles.includes('restaurant') && user.roles.includes('restaurant');
       if (actsAsRestaurant && user.restaurantId !== order.restaurantId) {
         throw new NotFoundException(`Order ${id} not found`);
       }
+      // A courier may collect any PREPARING order, but only deliver one they collected.
+      if (isCourier && status !== 'ON_THE_WAY' && order.courierId !== user.id) {
+        throw new NotFoundException(`Order ${id} not found`);
+      }
     }
 
+    const from = order.status;
     order.status = status;
+    if (isCourier && status === 'ON_THE_WAY') order.courierId = user.id;
+
     const updated = this.repo.save(order);
-    this.eventEmitter.emit('order.status_changed', updated);
+    const event: OrderStatusChanged = {
+      orderId: updated.id,
+      from,
+      to: updated.status,
+      customerId: updated.customerId,
+      restaurantId: updated.restaurantId,
+      courierId: updated.courierId,
+    };
+    this.eventEmitter.emit(ORDER_STATUS_CHANGED, event);
     return updated;
   }
 

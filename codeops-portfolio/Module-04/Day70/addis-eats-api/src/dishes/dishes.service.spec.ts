@@ -4,6 +4,8 @@ import { DishesService } from './dishes.service';
 import { DishPolicy } from './dto/dish.policy';
 import { DISH_REPOSITORY, InMemoryDishRepository } from './dish.repository';
 import type { User } from '../users/user.types';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { jest } from '@jest/globals';
 
 const user = (over: Partial<User> = {}): User => ({
   id: 10,
@@ -27,6 +29,7 @@ describe('DishesService', () => {
         DishesService,
         DishPolicy,
         { provide: DISH_REPOSITORY, useClass: InMemoryDishRepository },
+        { provide: EventEmitter2, useValue: { emit: jest.fn() } },
       ],
     }).compile();
 

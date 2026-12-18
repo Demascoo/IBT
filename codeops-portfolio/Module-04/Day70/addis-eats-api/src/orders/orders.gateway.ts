@@ -10,7 +10,7 @@ import {
 import { Server, Socket } from 'socket.io';
 import { Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import type { Order } from './order.types';
+import { ORDER_STATUS_CHANGED, type OrderStatusChanged } from './order.events';
 
 @WebSocketGateway({
   namespace: 'orders',
@@ -30,6 +30,7 @@ export class OrdersGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.logger.log(`Client disconnected: ${client.id}`);
   }
 
+  // Known gap: nothing checks that this client may watch this order (see GAPS.md).
   @SubscribeMessage('watchOrder')
   async handleWatchOrder(
     @ConnectedSocket() client: Socket,
@@ -39,18 +40,14 @@ export class OrdersGateway implements OnGatewayConnection, OnGatewayDisconnect {
     client.emit('watching', { orderId: data.orderId });
   }
 
-  @OnEvent('order.status_changed')
-  handleOrderStatusChanged(order: Order) {
-    // FIX: If the server is not initialized (e.g., during a seed script), ignore the event
-    if (!this.server) {
-      return;
-    }
-
-    this.server.to(`order:${order.id}`).emit('orderStatusUpdated', {
-      orderId: order.id,
-      status: order.status,
+  @OnEvent(ORDER_STATUS_CHANGED)
+  handleOrderStatusChanged(e: OrderStatusChanged) {
+    if (!this.server) return;
+    this.server.to(`order:${e.orderId}`).emit('orderStatusUpdated', {
+      orderId: e.orderId,
+      status: e.to,
       timestamp: new Date().toISOString(),
     });
-    this.logger.log(`Pushed status update for order ${order.id} to room`);
+    this.logger.log(`Pushed status update for order ${e.orderId} to room`);
   }
 }
