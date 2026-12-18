@@ -25,8 +25,6 @@ import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { JwtAuthGuard } from './auth/auth.guard';
 import { RolesGuard } from './auth/roles.guard';
 
-const strictMode = process.env.THROTTLE_STRICT === 'true';
-
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -46,10 +44,13 @@ const strictMode = process.env.THROTTLE_STRICT === 'true';
       },
     }),
 
-    // Rate limiting: strict limit only applies when THROTTLE_STRICT=true
+    // Rate limiting.
+    // 'strict' is a named throttler that applies to every route unless skipped,
+    // so its global limit stays high. The real strict limits are set per route
+    // with @Throttle in auth.controller.ts (active when THROTTLE_STRICT=true).
     ThrottlerModule.forRoot([
       { name: 'default', ttl: 60000, limit: 300 },
-      { name: 'strict', ttl: 900000, limit: strictMode ? 5 : 1000 },
+      { name: 'strict', ttl: 60000, limit: 1000 },
     ]),
 
     // Structured logging

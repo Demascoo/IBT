@@ -14,7 +14,7 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshDto } from './dto/refresh.dto';
 
-// Strict limits apply only when THROTTLE_STRICT=true (production, attack.sh).
+// Strict limits apply only when THROTTLE_STRICT=true (production, attack tests).
 // Otherwise limits are relaxed so tests can register many accounts.
 const strictMode = process.env.THROTTLE_STRICT === 'true';
 const lim = (strictLimit: number) => (strictMode ? strictLimit : 1000);
@@ -27,7 +27,7 @@ export class AuthController {
 
   @Public()
   @Post('register')
-  @Throttle({ strict: { limit: lim(3), ttl: 3600000 } }) // strict: 3 per hour
+  @Throttle({ strict: { limit: lim(10), ttl: 60000 } }) // strict: 10 per minute
   @ApiOperation({ summary: 'Register a new user' })
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
@@ -36,7 +36,7 @@ export class AuthController {
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ strict: { limit: lim(5), ttl: 3600000 } }) // strict: 5 per hour
+  @Throttle({ strict: { limit: lim(10), ttl: 60000 } }) // strict: 10 per minute
   @ApiOperation({ summary: 'Login and get tokens' })
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
@@ -46,7 +46,7 @@ export class AuthController {
   @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ strict: { limit: lim(10), ttl: 900000 } }) // strict: 10 per 15 min
+  @Throttle({ strict: { limit: lim(20), ttl: 60000 } }) // strict: 20 per minute
   @ApiOperation({ summary: 'Exchange a refresh token for a new pair' })
   refresh(@Body() dto: RefreshDto) {
     return this.authService.refresh(dto.refreshToken);
